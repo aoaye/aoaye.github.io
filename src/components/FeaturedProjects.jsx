@@ -1,11 +1,17 @@
 import { useEffect, useRef, useState } from "react"
 import ProjectCard from "./ProjectCard"
 
-function FeaturedProjects({ projects }) {
-  const sectionRef = useRef(null)
-  const [isVisible, setIsVisible] = useState(false)
+function RevealCard({ children, delayMs = 0 }) {
+  const cardRef = useRef(null)
+  const [isVisible, setIsVisible] = useState(
+    () => typeof IntersectionObserver === "undefined",
+  )
 
   useEffect(() => {
+    if (isVisible) return undefined
+    const node = cardRef.current
+    if (!node) return undefined
+
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) {
@@ -13,25 +19,33 @@ function FeaturedProjects({ projects }) {
           observer.disconnect()
         }
       },
-      { threshold: 0.2 },
+      { threshold: 0.01 },
     )
 
-    if (sectionRef.current) observer.observe(sectionRef.current)
+    observer.observe(node)
     return () => observer.disconnect()
-  }, [])
+  }, [isVisible])
 
   return (
-    <section id="featured-projects" ref={sectionRef} className="scroll-mt-20 py-10 md:py-12" aria-labelledby="featured-projects-heading">
+    <div
+      ref={cardRef}
+      className={`transition-all duration-300 ${isVisible ? "translate-y-0 opacity-100" : "translate-y-6 opacity-0"}`}
+      style={{ transitionDelay: `${delayMs}ms` }}
+    >
+      {children}
+    </div>
+  )
+}
+
+function FeaturedProjects({ projects }) {
+  return (
+    <section id="featured-projects" className="scroll-mt-20 py-10 md:py-12" aria-labelledby="featured-projects-heading">
       <h2 id="featured-projects-heading" className="text-2xl md:text-3xl font-semibold text-zinc-950 dark:text-zinc-50">Featured Projects</h2>
       <div className="mt-8 grid gap-10 md:grid-cols-2">
         {projects.map((project, index) => (
-          <div
-            key={project.title}
-            className={`transition-all duration-500 ${isVisible ? "translate-y-0 opacity-100" : "translate-y-6 opacity-0"}`}
-            style={{ transitionDelay: `${index * 120}ms` }}
-          >
+          <RevealCard key={project.title} delayMs={(index % 2) * 80}>
             <ProjectCard project={project} isFeatured />
-          </div>
+          </RevealCard>
         ))}
       </div>
     </section>
