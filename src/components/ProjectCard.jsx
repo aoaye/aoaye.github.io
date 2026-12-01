@@ -13,6 +13,9 @@ function ProjectCard({ project, isFeatured }) {
   return (
     <article className="rounded-3xl border border-zinc-200 bg-white p-6 md:p-7 transition-all duration-200 hover:scale-[1.01] hover:border-zinc-300 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-zinc-700">
       <h3 className="text-xl md:text-2xl font-semibold text-zinc-950 dark:text-zinc-50">{project.title}</h3>
+      {project.date ? (
+        <p className="mt-1 text-xs md:text-sm font-medium text-zinc-500 dark:text-zinc-400">{project.date}</p>
+      ) : null}
       <p className="mt-2 text-sm md:text-base text-zinc-600 dark:text-zinc-400">{project.description}</p>
 
       <ul className="mt-4 space-y-2 text-sm md:text-base text-zinc-700 dark:text-zinc-300">
@@ -75,22 +78,24 @@ function ProjectCard({ project, isFeatured }) {
         <Gallery images={project.images} title={project.title} />
       ) : null}
 
-      <div className="mt-6 flex flex-wrap gap-3">
-        {project.links?.map((link) => {
-          return (
-          <a
-            key={`${project.title}-${link.type}-${link.label}`}
-            href={link.href}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium transition-all duration-200 ${linkTypeStyles[link.type] ?? "bg-zinc-700 text-zinc-50 hover:bg-zinc-600"}`}
-          >
-            {renderLinkTypeIcon(link.type, "h-4 w-4")}
-            {link.label}
-          </a>
-          )
-        })}
-      </div>
+      {project.links?.length ? (
+        <div className="mt-6 flex flex-wrap gap-3">
+          {project.links.map((link) => {
+            return (
+              <a
+                key={`${project.title}-${link.type}-${link.label}`}
+                href={link.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium transition-all duration-200 ${linkTypeStyles[link.type] ?? "bg-zinc-700 text-zinc-50 hover:bg-zinc-600"}`}
+              >
+                {renderLinkTypeIcon(link.type, "h-4 w-4")}
+                {link.label}
+              </a>
+            )
+          })}
+        </div>
+      ) : null}
 
       {!isFeatured && hasDetailContent ? (
         <div className="mt-6 rounded-2xl border border-zinc-200 bg-zinc-100 p-4 dark:border-zinc-700 dark:bg-zinc-800/60">
@@ -155,7 +160,7 @@ function ProjectCard({ project, isFeatured }) {
           >
             {isExpanded ? "Hide Details" : "View Details"}
           </button>
-          <div className={`transition-all duration-200 overflow-hidden ${isExpanded ? "max-h-[1000px] mt-4" : "max-h-0"}`}>
+          <div className={`transition-all duration-200 overflow-hidden ${isExpanded ? "max-h-[1600px] mt-4" : "max-h-0"}`}>
             <h4 className="text-sm font-medium text-zinc-900 dark:text-zinc-100">Engineering challenges</h4>
             <div className="mt-3 space-y-3">
               {project.challenges.map((challenge) => (

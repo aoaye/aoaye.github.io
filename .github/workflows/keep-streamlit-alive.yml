@@ -1,0 +1,81 @@
+name: Keep Streamlit Apps Awake
+
+on:
+  schedule:
+    # Runs every 12 hours to prevent Streamlit Community Cloud hibernation
+    - cron: "0 */12 * * *"
+  workflow_dispatch:
+
+jobs:
+  wake-streamlit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Playwright & Chromium
+        run: |
+          pip install playwright
+          playwright install chromium
+
+      - name: Ping and wake Streamlit apps
+        run: |
+          python - << 'EOF'
+          from playwright.sync_api import sync_playwright
+
+          URLS = [
+              "https://carvision.streamlit.app/",
+              # Add Premier League Predictor Streamlit URL here once ready
+          ]
+
+          WAKE_SELECTORS = [
+              'button[data-testid="wakeup-button-viewer"]',
+              'button:has-text("Yes, get this app back up!")',
+              'button:has-text("get this app back up")',
+          ]
+
+          with sync_playwright() as p:
+              browser = p.chromium.launch(headless=True)
+              context = browser.new_context(
+                  viewport={"width": 1280, "height": 800},
+                  user_agent="Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
+              )
+
+              for url in URLS:
+                  print(f"=== Checking {url} ===")
+                  page = context.new_page()
+                  try:
+                      page.goto(url, wait_until="domcontentloaded", timeout=60000)
+                      page.wait_for_timeout(5000)
+
+                      woke = False
+                      for selector in WAKE_SELECTORS:
+                          btn = page.locator(selector)
+                          if btn.count() > 0 and btn.first.is_visible():
+                              print(f"Dormant app detected — clicking wake button ({selector})...")
+                              btn.first.click()
+                              woke = True
+                              break
+
+                      if woke:
+                          print("Waiting up to 90s for app to finish waking up...")
+                          page.wait_for_selector('[data-testid="stApp"]', timeout=90000)
+                          print("App woke up successfully!")
+                      else:
+                          try:
+                              page.wait_for_selector('[data-testid="stApp"]', timeout=30000)
+                              print("App is already awake!")
+                          except Exception:
+                              print(f"Page loaded (title: {page.title()}), keeping session open briefly.")
+
+                      # Keep session open briefly so Streamlit registers active viewer WebSocket traffic
+                      page.wait_for_timeout(10000)
+                      print(f"Done checking {url}")
+                  finally:
+                      page.close()
+
+              browser.close()
+          EOF

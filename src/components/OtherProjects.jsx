@@ -23,7 +23,7 @@ function OtherProjects({ projects }) {
   return (
     <section id="other-projects" ref={sectionRef} className="scroll-mt-20 py-16" aria-labelledby="other-projects-heading">
       <h2 id="other-projects-heading" className="text-2xl md:text-3xl font-semibold text-zinc-950 dark:text-zinc-50">Other Projects</h2>
-      <div className="mt-8 grid gap-8 md:grid-cols-3">
+      <div className="mt-8 grid gap-8 md:grid-cols-2">
         {projects.map((project, index) => (
           <div
             key={project.title}
